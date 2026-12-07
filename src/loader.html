@@ -1,0 +1,21 @@
+@if (visible()) {
+  <div class="loader" role="status" [class.leaving]="leaving()">
+    <div class="loader-brand" aria-hidden="true">
+      <svg class="loader-mark" viewBox="0 0 180 180">
+        <rect class="loader-tile" width="180" height="180" rx="36" />
+        <path class="loader-n" d="M48 134V48l84 86V46" pathLength="1" />
+        <circle class="loader-dot" cx="141" cy="31" r="15" />
+      </svg>
+      <div class="loader-word">
+        <span class="loader-nova">
+          @for (letter of nova; track $index) { <span [style.--i]="$index">{{ letter }}</span> }
+        </span>
+        <span class="loader-store">
+          @for (letter of store; track $index) { <span [style.--i]="$index">{{ letter }}</span> }
+        </span>
+      </div>
+    </div>
+    <p class="loader-text">Preparando el catálogo</p>
+    <span class="loader-bar" aria-hidden="true"></span>
+  </div>
+}

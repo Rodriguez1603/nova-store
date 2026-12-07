@@ -1,0 +1,5 @@
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist/nova-store/browser",
+  "installCommand": "npm ci"
+}
