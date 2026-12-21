@@ -1,0 +1,106 @@
+<div class="wrap page">
+  @switch (catalog.state()) {
+    @case ('error') {
+      <div class="empty"><h3>No pudimos cargar el producto</h3><p>Comprueba tu conexión e inténtalo de nuevo.</p><button class="primary" type="button" (click)="catalog.load()">Reintentar</button></div>
+    }
+    @case ('ready') {
+      @if (product(); as item) {
+        <nav class="crumbs" aria-label="Ruta de navegación">
+          <button class="back" type="button" (click)="back()"><span aria-hidden="true">←</span> Volver</button>
+          <ol>
+            <li><a routerLink="/" fragment="catalogo">Catálogo</a></li>
+            @if (group(); as current) {
+              <li><a routerLink="/" fragment="catalogo" (click)="showGroup(current.name)">{{ current.name }}</a></li>
+            }
+            <li aria-current="page">{{ item.title }}</li>
+          </ol>
+        </nav>
+
+        <article class="detail">
+          <div class="gallery">
+            <div class="stage">
+              <img [src]="item.images[photo()] || item.thumbnail" [alt]="item.title" width="600" height="600">
+              @if (hasDeal(item)) { <span class="badge">-{{ item.discountPercentage.toFixed(0) }}%</span> }
+            </div>
+            @if (item.images.length > 1) {
+              <div class="thumbs" role="group" aria-label="Imágenes del producto">
+                @for (url of item.images; track $index) {
+                  <button type="button" [attr.aria-pressed]="photo() === $index" [attr.aria-label]="'Ver imagen ' + ($index + 1)" (click)="photo.set($index)">
+                    <img [src]="url" alt="" loading="lazy">
+                  </button>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="info">
+            <p class="eyebrow">{{ label(item.category) }}@if (item.brand) { <span> · {{ item.brand }}</span> }</p>
+            <h1>{{ item.title }}</h1>
+            <p class="rating">
+              <span class="stars" [style.--rating]="item.rating" aria-hidden="true">★★★★★</span>
+              <span>{{ item.rating.toFixed(1) }} de 5</span>
+              @if (item.reviews?.length) { <span class="muted">· {{ item.reviews!.length }} opiniones</span> }
+            </p>
+
+            <div class="price-box">
+              <p class="price">{{ price(item.price) }}</p>
+              @if (hasDeal(item)) {
+                <p class="was"><s>{{ price(originalPrice(item)) }}</s> <span>Ahorras {{ price(originalPrice(item) - item.price) }}</span></p>
+              }
+              <p class="stock" [class.low]="item.stock > 0 && item.stock <= 10" [class.out]="item.stock === 0">
+                <span class="dot" aria-hidden="true"></span>{{ stockLabel(item.stock) }}
+              </p>
+            </div>
+
+            <p class="description">{{ item.description }}</p>
+
+            @if (item.stock > 0) {
+              <a class="primary cta" [routerLink]="['/reservar', item.id]">Reservar para recoger <span aria-hidden="true">→</span></a>
+            } @else {
+              <button class="primary cta" type="button" disabled>Producto agotado</button>
+            }
+
+            <ul class="perks">
+              <li><strong>Sin pago anticipado</strong><span>Pagas cuando recoges</span></li>
+              <li><strong>Elige fecha y hora</strong><span>Lunes a sábado</span></li>
+            </ul>
+
+            <dl class="specs">
+              @if (item.sku) { <div><dt>SKU</dt><dd>{{ item.sku }}</dd></div> }
+              @if (item.weight) { <div><dt>Peso</dt><dd>{{ item.weight }} kg</dd></div> }
+              @if (item.dimensions; as size) { <div><dt>Medidas</dt><dd>{{ size.width }} × {{ size.height }} × {{ size.depth }} cm</dd></div> }
+            </dl>
+          </div>
+        </article>
+
+        @if (item.reviews?.length) {
+          <section class="reviews" aria-labelledby="reviews-title">
+            <h2 id="reviews-title">Opiniones de clientes</h2>
+            <ul>
+              @for (review of item.reviews; track $index) {
+                <li>
+                  <span class="stars" [style.--rating]="review.rating" [attr.aria-label]="review.rating + ' de 5'">★★★★★</span>
+                  <p>“{{ review.comment }}”</p>
+                  <span class="muted">{{ review.reviewerName }}</span>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        @if (related().length) {
+          <section class="related" aria-labelledby="related-title">
+            <h2 id="related-title">También te puede interesar</h2>
+            <div class="grid">
+              @for (product of related(); track product.id) {
+                <nova-product-card [product]="product" />
+              }
+            </div>
+          </section>
+        }
+      } @else {
+        <div class="empty"><h3>Producto no encontrado</h3><p>Es posible que ya no esté disponible.</p><a class="outline" routerLink="/" fragment="catalogo">Ver el catálogo</a></div>
+      }
+    }
+  }
+</div>
