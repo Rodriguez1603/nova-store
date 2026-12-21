@@ -1,12 +1,23 @@
+export interface Review {
+  rating: number;
+  comment: string;
+  reviewerName: string;
+}
+
 export interface Product {
   id: number;
   title: string;
   description: string;
   price: number;
+  discountPercentage: number;
   rating: number;
   stock: number;
   category: string;
   brand?: string;
+  sku?: string;
+  weight?: number;
+  dimensions?: { width: number; height: number; depth: number };
+  reviews?: Review[];
   thumbnail: string;
   images: string[];
 }
@@ -32,3 +43,12 @@ const categoryLabels: Record<string, string> = {
 const money = new Intl.NumberFormat('es-GT', { style: 'currency', currency: 'USD', currencyDisplay: 'code' });
 export const price = (value: number) => money.format(value);
 export const label = (key: string) => categoryLabels[key] ?? key.replaceAll('-', ' ');
+
+export const hasDeal = (product: Product) => product.discountPercentage >= 10;
+export const originalPrice = (product: Product) => product.price / (1 - product.discountPercentage / 100);
+
+export function stockLabel(stock: number) {
+  if (stock === 0) return 'Agotado';
+  if (stock <= 10) return stock === 1 ? 'Última unidad' : `Últimas ${stock} unidades`;
+  return 'Disponible';
+}

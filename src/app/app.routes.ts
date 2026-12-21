@@ -1,0 +1,8 @@
+import { Routes } from '@angular/router';
+
+import { CatalogPage } from './catalog/catalog-page';
+
+export const routes: Routes = [
+  { path: '', component: CatalogPage, title: 'NOVA Store | Catálogo de productos' },
+  { path: '**', redirectTo: '' },
+];

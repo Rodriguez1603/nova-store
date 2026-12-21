@@ -1,0 +1,24 @@
+<nova-loader [ready]="catalog.state() !== 'loading'" (finished)="booting.set(false)" />
+<a class="skip" href="#contenido" (click)="$event.preventDefault(); content.focus()" [inert]="booting()">Ir al contenido</a>
+<header class="site-header" [inert]="booting()">
+  <div class="wrap header-inner">
+    <a class="brand logo-crop" routerLink="/" aria-label="NOVA Store, inicio"><img src="assets/nova-store..png" alt="NOVA Store" width="960" height="285"></a>
+    <nav aria-label="Navegación principal">
+      <a class="home-link" routerLink="/" fragment="categorias">Categorías</a>
+      <a routerLink="/" fragment="catalogo">Catálogo</a>
+    </nav>
+    <form class="search" role="search" (submit)="$event.preventDefault(); showResults()">
+      <input #query type="search" placeholder="Buscar productos por nombre" aria-label="Buscar productos por nombre" [value]="catalog.query()" (input)="search(query.value)">
+      <button type="submit" aria-label="Ver resultados de búsqueda"><span class="search-icon" aria-hidden="true"></span></button>
+    </form>
+  </div>
+</header>
+<main id="contenido" #content tabindex="-1" [inert]="booting()">
+  <router-outlet />
+</main>
+<footer [inert]="booting()">
+  <div class="wrap footer-inner">
+    <span>NOVA Store</span>
+    <span class="footer-note">Reserva en línea y recoge en tienda</span>
+  </div>
+</footer>

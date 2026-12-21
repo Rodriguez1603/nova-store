@@ -1,0 +1,73 @@
+<section class="hero wrap" aria-labelledby="page-title">
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <h1 id="page-title">Encuentra lo que necesitas</h1>
+      <p class="hero-description">Tecnología, hogar, belleza y moda en un mismo catálogo. Reserva en línea y recoge en tienda.</p>
+      <a routerLink="/" fragment="catalogo" class="primary">Explorar catálogo <span aria-hidden="true">↓</span></a>
+    </div>
+    <div class="hero-products" aria-hidden="true">
+      <span class="hero-photo hero-tech"><img src="assets/tecnologia.webp" alt="" width="300" height="300" fetchpriority="high"></span>
+      <span class="hero-photo hero-beauty"><img src="assets/belleza.webp" alt="" width="160" height="160"></span>
+      <span class="hero-photo hero-fashion"><img src="assets/moda.webp" alt="" width="160" height="160"></span>
+    </div>
+  </div>
+</section>
+
+<section class="category-section wrap" id="categorias" aria-labelledby="categories-title">
+  <h2 id="categories-title">Categorías</h2>
+  <div class="category-grid">
+    @for (item of categories; track item.name) {
+      <button class="category-tile" type="button" [attr.aria-pressed]="catalog.category() === item.name" (click)="showCategory(item.name, section)">
+        <span>{{ item.name }} <span aria-hidden="true">↗</span></span>
+        <img [src]="'assets/' + item.image + '.webp'" alt="" width="112" height="100" decoding="async">
+      </button>
+    }
+  </div>
+</section>
+
+<section class="catalog wrap" id="catalogo" #section aria-labelledby="catalog-title">
+  <h2 id="catalog-title">Catálogo de productos</h2>
+  <div class="toolbar">
+    <div class="chips" role="group" aria-label="Filtrar por categoría">
+      <button type="button" [attr.aria-pressed]="catalog.category() === ''" (click)="catalog.setCategory('')">Todos</button>
+      @for (item of categories; track item.name) {
+        <button type="button" [attr.aria-pressed]="catalog.category() === item.name" (click)="catalog.setCategory(item.name)">{{ item.name }}</button>
+      }
+    </div>
+    <label class="sort">Ordenar
+      <select #order [value]="catalog.sort()" (change)="catalog.setSort(order.value)">
+        <option value="featured">Orden del catálogo</option>
+        <option value="low">Menor precio</option>
+        <option value="high">Mayor precio</option>
+        <option value="name">Nombre (A–Z)</option>
+      </select>
+    </label>
+  </div>
+
+  @switch (catalog.state()) {
+    @case ('loading') {
+      <p class="results" role="status">Cargando productos…</p>
+      <div class="grid" aria-hidden="true">@for (tile of skeletons; track tile) { <div class="skeleton"><span></span><i></i><i></i><i></i></div> }</div>
+    }
+    @case ('error') {
+      <div class="empty"><h3>No pudimos cargar el catálogo</h3><p>Comprueba tu conexión e inténtalo de nuevo.</p><button class="primary" type="button" (click)="catalog.load()">Reintentar</button></div>
+    }
+    @case ('ready') {
+      <p class="results" role="status">
+        {{ catalog.filtered().length }} {{ catalog.filtered().length === 1 ? 'producto' : 'productos' }}@if (catalog.query().trim()) { <span> para «{{ catalog.query().trim() }}»</span> }
+      </p>
+      @if (catalog.filtered().length) {
+        <div class="grid">
+          @for (product of catalog.filtered().slice(0, catalog.shown()); track product.id) {
+            <nova-product-card [product]="product" />
+          }
+        </div>
+        @if (catalog.shown() < catalog.filtered().length) {
+          <div class="more"><button class="outline" type="button" (click)="catalog.showMore()">Cargar más productos <span aria-hidden="true">↓</span></button></div>
+        }
+      } @else {
+        <div class="empty"><h3>No encontramos productos</h3><p>Prueba con otro nombre o cambia de categoría.</p><button class="outline" type="button" (click)="catalog.reset()">Limpiar filtros</button></div>
+      }
+    }
+  }
+</section>

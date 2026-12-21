@@ -1,0 +1,33 @@
+@let item = product();
+<article class="card" [class.sold-out]="item.stock === 0">
+  <div class="media">
+    <img [src]="item.thumbnail" alt="" loading="lazy" decoding="async" width="240" height="240">
+    <div class="badges">
+      @if (hasDeal(item)) { <span class="badge deal">-{{ item.discountPercentage.toFixed(0) }}%</span> }
+      @if (item.stock <= 10) { <span class="badge stock">{{ stockLabel(item.stock) }}</span> }
+    </div>
+  </div>
+
+  <div class="body">
+    <div class="meta">
+      <span>{{ label(item.category) }}</span>
+      <span class="rating" [attr.aria-label]="'Calificación ' + item.rating.toFixed(1) + ' de 5'"><span aria-hidden="true">★</span> {{ item.rating.toFixed(1) }}</span>
+    </div>
+    <h3 class="title"><a class="link" [routerLink]="['/producto', item.id]">{{ item.title }}</a></h3>
+    <p class="description">{{ item.description }}</p>
+
+    <div class="price">
+      <strong>{{ price(item.price) }}</strong>
+      @if (hasDeal(item)) { <s [attr.aria-label]="'Antes ' + price(originalPrice(item))">{{ price(originalPrice(item)) }}</s> }
+    </div>
+
+    <div class="actions">
+      <span class="detail" aria-hidden="true">Ver detalle</span>
+      @if (item.stock > 0) {
+        <a class="reserve" [routerLink]="['/reservar', item.id]" [attr.aria-label]="'Reservar ' + item.title">Reservar</a>
+      } @else {
+        <span class="reserve disabled">Agotado</span>
+      }
+    </div>
+  </div>
+</article>
