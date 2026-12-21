@@ -1,6 +1,6 @@
-﻿# NOVA Store
+# NOVA Store
 
-Catálogo interactivo desarrollado con Angular y la API pública de DummyJSON.
+Catálogo interactivo desarrollado con Angular y la API pública de DummyJSON, con detalle de producto y reservación para recoger en tienda.
 
 ## Ejecutar
 
@@ -19,7 +19,27 @@ Abre http://localhost:4200.
 npm run build
 ```
 
-Publica el contenido de `dist/nova-store/browser` como un sitio estático. La compilación usa rutas relativas para funcionar también en un subdirectorio. Para la entrega, comparte la URL pública del sitio y la del repositorio y mantén el sitio accesible al menos 15 días.
+Publica el contenido de `dist/nova-store/browser` como un sitio estático. La aplicación usa rutas (`/producto/:id`, `/reservar/:id`, `/reservas`), así que el servidor debe responder `index.html` en cualquier ruta; `vercel.json` ya lo configura.
+
+## Estructura
+
+```
+src/app
+├── app.ts / app.html        Encabezado, buscador, pie y <router-outlet>
+├── app.routes.ts            Rutas de la aplicación
+├── data/                    Modelo, servicios y disponibilidad simulada
+├── loader/                  Pantalla de carga
+├── catalog/                 Catálogo y tarjeta de producto
+├── product/                 Página de detalle
+└── reservation/             Reservación y "Mis reservas"
+```
+
+## Segunda prueba: cambios
+
+- Tarjetas con descripción, calificación, descuento, existencias y dos acciones claras: ver detalle y reservar.
+- Detalle en su propia página con URL, galería, precio con ahorro, especificaciones, opiniones y productos relacionados. Al volver, el catálogo conserva filtros y posición.
+- Reservación en tres pasos: cantidad, fecha y horario (disponibilidad simulada), resumen y confirmación con código. Las reservas se guardan en el navegador y se pueden cancelar en "Mis reservas".
+- El ámbar se reserva para la acción principal de cada pantalla; el azul para marca y acciones secundarias; el verde para estados positivos.
 
 ## Decisiones de diseño
 
@@ -27,5 +47,5 @@ Publica el contenido de `dist/nova-store/browser` como un sitio estático. La co
 - Portada y categorías con miniaturas de DummyJSON y acceso directo al catálogo.
 - Tarjetas que destacan foto, nombre y precio para facilitar la comparación.
 - Búsqueda inmediata, categorías y ordenamiento en una interfaz adaptable.
-- Detalle en un diálogo con galería, disponible desde el teclado, para conservar la posición en el catálogo.
+- Detalle en una página propia para poder compartir el enlace de un producto y usar el botón Atrás del navegador.
 
