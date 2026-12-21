@@ -6,6 +6,10 @@
     <nav aria-label="Navegación principal">
       <a class="home-link" routerLink="/" fragment="categorias">Categorías</a>
       <a routerLink="/" fragment="catalogo">Catálogo</a>
+      <a class="reservations-link" routerLink="/reservas" routerLinkActive="active" ariaCurrentWhenActive="page">
+        Mis reservas
+        @if (reservations().length) { <span class="count" [attr.aria-label]="reservations().length + ' reservas'">{{ reservations().length }}</span> }
+      </a>
     </nav>
     <form class="search" role="search" (submit)="$event.preventDefault(); showResults()">
       <input #query type="search" placeholder="Buscar productos por nombre" aria-label="Buscar productos por nombre" [value]="catalog.query()" (input)="search(query.value)">
