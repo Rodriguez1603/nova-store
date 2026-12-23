@@ -1,6 +1,6 @@
 <nova-loader [ready]="catalog.state() !== 'loading'" (finished)="booting.set(false)" />
 <a class="skip" href="#contenido" (click)="$event.preventDefault(); content.focus()" [inert]="booting()">Ir al contenido</a>
-<header class="site-header" [inert]="booting()">
+<header #header class="site-header" [inert]="booting()">
   <div class="wrap header-inner">
     <a class="brand logo-crop" routerLink="/" aria-label="NOVA Store, inicio"><img src="assets/nova-store..png" alt="NOVA Store" width="960" height="285"></a>
     <nav class="main-nav" aria-label="Navegación principal">

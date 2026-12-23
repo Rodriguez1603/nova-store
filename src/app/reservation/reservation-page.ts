@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, effect, inject, Injector, input, linkedSignal, signal } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, effect, inject, Injector, input, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { pickupDays, formatDate } from '../data/availability';
@@ -21,6 +21,8 @@ export class ReservationPage {
   readonly catalog = inject(CatalogService);
   private readonly reservations = inject(ReservationService);
   private readonly injector = inject(Injector);
+  readonly receipt = signal<{ url: string; file: File } | null>(null);
+  readonly canShare = signal(false);
 
   readonly product = computed(() => {
     const product = this.catalog.find(Number(this.id()));
@@ -45,6 +47,7 @@ export class ReservationPage {
   readonly quantity = signal(1);
   readonly date = linkedSignal(() => this.days().find(day => day.open)?.iso ?? '');
   readonly time = linkedSignal({ source: this.date, computation: () => '' });
+  readonly timeOpen = linkedSignal({ source: this.date, computation: () => true });
   readonly name = signal(this.reservations.person()?.name ?? '');
   readonly phone = signal(this.reservations.person()?.phone ?? '');
   readonly submitted = signal(false);
@@ -52,6 +55,12 @@ export class ReservationPage {
   readonly copyState = signal<'idle' | 'ok' | 'error'>('idle');
   private copyTimer?: ReturnType<typeof setTimeout>;
 
+  readonly weekdays = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'];
+  readonly firstCell = computed(() => {
+    const [year, month, day] = (this.days()[0]?.iso ?? '').split('-').map(Number);
+    return year ? (new Date(year, month - 1, day).getDay() + 6) % 7 : 0;
+  });
+  readonly calendarCells = computed(() => [...Array(this.firstCell()).fill(null), ...this.days()]);
   readonly selectedDay = computed(() => this.days().find(day => day.iso === this.date()));
   readonly hasTakenSlots = computed(() => this.selectedDay()?.slots.some(slot => !slot.available) ?? false);
   readonly slotGroups = computed(() => {
@@ -75,6 +84,10 @@ export class ReservationPage {
   readonly formatDate = formatDate;
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      const receipt = this.receipt();
+      if (receipt) URL.revokeObjectURL(receipt.url);
+    });
     const seo = inject(SeoService);
     effect(() => {
       const product = this.product();
@@ -128,6 +141,22 @@ export class ReservationPage {
     this.goTo('done');
   }
 
+  pickTime(time: string) {
+    this.time.set(time);
+    if (!matchMedia('(max-width: 640px)').matches) return;
+    this.timeOpen.set(false);
+    afterNextRender(() => document.querySelector<HTMLElement>('.time-picked')?.focus({ preventScroll: true }), { injector: this.injector });
+  }
+
+  openTimes() {
+    this.timeOpen.set(true);
+    afterNextRender(() => document.querySelector<HTMLElement>('.slot[aria-pressed="true"]')?.focus(), { injector: this.injector });
+  }
+
+  closeOnBackdrop(event: MouseEvent, dialog: HTMLDialogElement) {
+    if (event.target === dialog) dialog.close();
+  }
+
   visitSize(booking: Reservation) {
     return this.reservations.upcoming()
       .filter(item => item.date === booking.date && item.time === booking.time && samePerson(booking, item)).length;
@@ -144,7 +173,28 @@ export class ReservationPage {
     this.copyTimer = setTimeout(() => this.copyState.set('idle'), 2500);
   }
 
-  download(booking: Reservation) {
+  async openReceipt(booking: Reservation, dialog: HTMLDialogElement) {
+    const blob = await this.drawReceipt(booking);
+    if (!blob) return;
+    const old = this.receipt();
+    if (old) URL.revokeObjectURL(old.url);
+    const file = new File([blob], `reserva-${booking.code}.png`, { type: 'image/png' });
+    this.receipt.set({ url: URL.createObjectURL(blob), file });
+    this.canShare.set(!!navigator.canShare?.({ files: [file] }));
+    dialog.showModal();
+  }
+
+  async share() {
+    const receipt = this.receipt();
+    if (!receipt) return;
+    try {
+      await navigator.share({ files: [receipt.file], title: 'Comprobante NOVA Store' });
+    } catch {
+      this.canShare.set(false);
+    }
+  }
+
+  private drawReceipt(booking: Reservation): Promise<Blob | null> {
     const width = 640;
     const height = 760;
     const scale = 2;
@@ -152,7 +202,7 @@ export class ReservationPage {
     canvas.width = width * scale;
     canvas.height = height * scale;
     const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    if (!ctx) return Promise.resolve(null);
     ctx.scale(scale, scale);
     const font = 'Inter, "Segoe UI", system-ui, sans-serif';
 
@@ -222,10 +272,7 @@ export class ReservationPage {
     ctx.font = `500 14px ${font}`;
     ctx.fillText('Presenta este código en caja. Pagas al recoger.', width / 2, height - 36);
 
-    const link = document.createElement('a');
-    link.download = `reserva-${booking.code}.png`;
-    link.href = canvas.toDataURL('image/png');
-    link.click();
+    return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
   }
 
   private fit(ctx: CanvasRenderingContext2D, text: string, max: number) {

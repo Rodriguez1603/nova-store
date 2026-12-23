@@ -166,8 +166,8 @@ footer :focus-visible { outline-color: var(--white); }
 }
 @media (max-width: 690px) {
   .wrap { width: calc(100% - 28px); }
-  html { scroll-padding-top: 0; }
-  .site-header { position: static; box-shadow: none; }
+  html { scroll-padding-top: 66px; }
+  .site-header { top: calc(-1 * var(--nav-top, 0px)); }
   .header-inner { grid-template-columns: 1fr; row-gap: 10px; padding-block: 10px 12px; }
   .brand { --logo-width: 117px; }
   .main-nav { order: 3; justify-self: stretch; font-size: .8rem; }
