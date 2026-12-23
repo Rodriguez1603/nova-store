@@ -5,6 +5,7 @@ import { formatDate } from '../data/availability';
 import { price } from '../data/product';
 import { formatPhone, groupByVisit, isPast, Reservation, ReservationService } from '../data/reservation.service';
 import { SeoService } from '../data/seo.service';
+import { ReceiptDialog } from './receipt-dialog';
 
 const byPickup = (a: Reservation, b: Reservation) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`);
 
@@ -12,11 +13,13 @@ const byPickup = (a: Reservation, b: Reservation) => `${a.date} ${a.time}`.local
   selector: 'nova-reservations-page',
   templateUrl: './reservations-page.html',
   styleUrl: './reservations-page.css',
-  imports: [RouterLink],
+  imports: [RouterLink, ReceiptDialog],
 })
 export class ReservationsPage {
   readonly service = inject(ReservationService);
   readonly cancelling = signal('');
+  readonly copied = signal('');
+  private copyTimer?: ReturnType<typeof setTimeout>;
   readonly price = price;
   readonly formatDate = formatDate;
 
@@ -68,6 +71,17 @@ export class ReservationsPage {
     this.phone.set('');
     this.submitted.set(false);
     this.notFound.set(false);
+  }
+
+  async copy(code: string) {
+    try {
+      await navigator.clipboard.writeText(code);
+      this.copied.set(code);
+    } catch {
+      this.copied.set('');
+    }
+    clearTimeout(this.copyTimer);
+    this.copyTimer = setTimeout(() => this.copied.set(''), 2500);
   }
 
   cancel(code: string) {

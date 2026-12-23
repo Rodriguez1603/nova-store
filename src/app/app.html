@@ -32,7 +32,6 @@
       <a routerLink="/" fragment="catalogo">Catálogo</a>
       <a class="reservations-link" routerLink="/reservas" routerLinkActive="active" ariaCurrentWhenActive="page">
         Mis reservas
-        @if (reservations().length) { <span class="count" [attr.aria-label]="reservations().length + ' reservas próximas'">{{ reservations().length }}</span> }
       </a>
     </nav>
     <form class="search" role="search" (submit)="$event.preventDefault(); showResults()">

@@ -4,7 +4,6 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 
 import { CatalogService } from './data/catalog.service';
 import { categories } from './data/product';
-import { ReservationService } from './data/reservation.service';
 import { Loader } from './loader/loader';
 
 @Component({
@@ -18,7 +17,6 @@ import { Loader } from './loader/loader';
 })
 export class App {
   readonly catalog = inject(CatalogService);
-  readonly reservations = inject(ReservationService).myUpcoming;
   private readonly router = inject(Router);
   readonly booting = signal(true);
   readonly categories = categories;
@@ -30,7 +28,8 @@ export class App {
     inject(ViewportScroller).setOffset(() => {
       const header = this.header().nativeElement;
       const top = parseFloat(getComputedStyle(header).top) || 0;
-      return [0, header.offsetHeight + Math.min(0, top) + 16];
+      const zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+      return [0, (header.offsetHeight + Math.min(0, top) + 16) * zoom];
     });
 
     afterNextRender(() => {

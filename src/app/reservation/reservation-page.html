@@ -212,36 +212,13 @@
                     <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
                     {{ copyState() === 'ok' ? '¡Copiado!' : copyState() === 'error' ? 'No se pudo copiar' : 'Copiar código' }}
                   </button>
-                  <button class="outline" type="button" aria-haspopup="dialog" (click)="openReceipt(booking, receiptDialog)">
+                  <button class="outline" type="button" aria-haspopup="dialog" (click)="receiptDialog.open(booking)">
                     <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
                     Descargar comprobante
                   </button>
                 </div>
                 <p class="sr-only" aria-live="polite">{{ copyState() === 'ok' ? 'Código copiado' : '' }}</p>
-                <dialog #receiptDialog class="calendar-dialog receipt-dialog" aria-labelledby="receipt-title" (click)="closeOnBackdrop($event, receiptDialog)">
-                  <div class="dialog-head">
-                    <h2 id="receipt-title">Tu comprobante</h2>
-                    <button class="close" type="button" aria-label="Cerrar" (click)="receiptDialog.close()">×</button>
-                  </div>
-                  @if (receipt(); as receipt) {
-                    <div class="receipt-body">
-                      <img [src]="receipt.url" [alt]="'Comprobante de la reservación ' + booking.code" width="640" height="760">
-                      <div class="receipt-actions">
-                        <a class="primary" [href]="receipt.url" [attr.download]="receipt.file.name">
-                          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
-                          Descargar imagen
-                        </a>
-                        @if (canShare()) {
-                          <button class="outline" type="button" (click)="share()">
-                            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M6 12H5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1h-1"/></svg>
-                            Compartir o guardar
-                          </button>
-                        }
-                      </div>
-                      <p class="hint">En celular también puedes mantener presionada la imagen y elegir «Guardar imagen».</p>
-                    </div>
-                  }
-                </dialog>
+                <nova-receipt-dialog #receiptDialog />
                 @if (visitSize(booking) > 1) {
                   <p class="together-done">Esa visita ya suma <strong>{{ visitSize(booking) }} productos</strong>. Los ves juntos en Mis reservas.</p>
                 }

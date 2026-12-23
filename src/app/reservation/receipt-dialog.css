@@ -1,0 +1,19 @@
+.receipt-dialog { width: min(460px, calc(100% - 32px)); max-width: none; max-height: min(88vh, 760px); padding: 0; border: 0; border-radius: 20px; background: var(--white); color: var(--text); box-shadow: 0 24px 64px rgb(0 0 0 / .25); }
+.receipt-dialog[open] { animation: sheet-in .25s ease-out; }
+.receipt-dialog::backdrop { background: color-mix(in srgb, var(--primary) 55%, transparent); backdrop-filter: blur(2px); }
+.dialog-head { position: sticky; z-index: 1; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); background: var(--white); }
+.dialog-head h2 { margin: 0; color: var(--primary); font-size: 1.2rem; }
+.close { display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--white); color: var(--primary); font-size: 1.5rem; line-height: 1; }
+.close:hover { background: var(--wash); }
+.receipt-body { display: grid; gap: 14px; padding: 16px 18px 20px; text-align: center; }
+.receipt-body img { width: 100%; max-width: 360px; height: auto; margin: 0 auto; border: 1px solid var(--line); border-radius: 12px; }
+.receipt-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.receipt-actions > * { gap: 8px; }
+.ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hint { margin: 0; color: var(--muted); font-size: .82rem; }
+
+@keyframes sheet-in { from { opacity: 0; transform: translateY(16px); } }
+
+@media (max-width: 640px) {
+  .receipt-dialog { width: 100%; max-height: 90dvh; margin: auto 0 0; border-radius: 20px 20px 0 0; }
+}

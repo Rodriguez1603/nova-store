@@ -15,6 +15,7 @@ export interface Reservation {
 
 const storageKey = 'nova-reservations';
 const personKey = 'nova-person';
+export const sessionMinutes = 30;
 
 function readSaved(): Reservation[] {
   try {
@@ -25,10 +26,11 @@ function readSaved(): Reservation[] {
   }
 }
 
-function readPerson(): Person | null {
+function readSession(): Session | null {
   try {
     const saved = JSON.parse(sessionStorage.getItem(personKey) ?? 'null');
-    return saved && typeof saved.name === 'string' && typeof saved.phone === 'string' ? saved : null;
+    const valid = saved && typeof saved.name === 'string' && typeof saved.phone === 'string' && typeof saved.until === 'number';
+    return valid && saved.until > Date.now() ? saved : null;
   } catch {
     return null;
   }
@@ -52,6 +54,10 @@ export interface Visit {
 export interface Person {
   name: string;
   phone: string;
+}
+
+export interface Session extends Person {
+  until: number;
 }
 
 const cleanName = (name: string) =>
@@ -92,7 +98,9 @@ export class ReservationService {
   readonly reservations = signal<Reservation[]>(readSaved());
   readonly upcoming = computed(() => this.reservations().filter(item => !isPast(item)));
 
-  readonly person = signal<Person | null>(readPerson());
+  readonly person = signal<Session | null>(readSession());
+  readonly expired = signal(false);
+  private timer?: ReturnType<typeof setTimeout>;
   readonly mine = computed(() => {
     const person = this.person();
     return person ? this.reservations().filter(item => samePerson(person, item)) : [];
@@ -103,26 +111,42 @@ export class ReservationService {
     effect(() => localStorage.setItem(storageKey, JSON.stringify(this.reservations())));
     effect(() => {
       const person = this.person();
-      if (person) sessionStorage.setItem(personKey, JSON.stringify(person));
-      else sessionStorage.removeItem(personKey);
+      clearTimeout(this.timer);
+      if (person) {
+        sessionStorage.setItem(personKey, JSON.stringify(person));
+        this.timer = setTimeout(() => this.end(), person.until - Date.now());
+      } else {
+        sessionStorage.removeItem(personKey);
+      }
     });
   }
 
   identify(person: Person) {
     const found = this.reservations().some(item => samePerson(person, item));
-    if (found) this.person.set({ name: person.name.trim(), phone: formatPhone(person.phone) });
+    if (found) this.start({ name: person.name.trim(), phone: formatPhone(person.phone) });
     return found;
   }
 
   forget() {
+    this.expired.set(false);
     this.person.set(null);
   }
 
   add(details: Omit<Reservation, 'code'>) {
     const reservation = { ...details, code: createCode() };
     this.reservations.update(list => [reservation, ...list]);
-    this.person.set({ name: details.name, phone: details.phone });
+    this.start({ name: details.name, phone: details.phone });
     return reservation;
+  }
+
+  private start(person: Person) {
+    this.expired.set(false);
+    this.person.set({ ...person, until: Date.now() + sessionMinutes * 60_000 });
+  }
+
+  private end() {
+    this.person.set(null);
+    this.expired.set(true);
   }
 
   cancel(code: string) {

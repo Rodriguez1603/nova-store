@@ -1,5 +1,5 @@
 @let item = product();
-<article class="card" [class.sold-out]="item.stock === 0">
+<article class="card" [class.sold-out]="item.stock === 0" [attr.data-product]="item.id">
   <div class="media">
     <img [src]="item.thumbnail" alt="" loading="lazy" decoding="async" width="240" height="240">
     <div class="badges">

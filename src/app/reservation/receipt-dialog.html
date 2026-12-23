@@ -1,0 +1,24 @@
+<dialog #dialog class="receipt-dialog" aria-labelledby="receipt-title" (click)="closeOnBackdrop($event)">
+  <div class="dialog-head">
+    <h2 id="receipt-title">Tu comprobante</h2>
+    <button class="close" type="button" aria-label="Cerrar" (click)="dialog.close()">×</button>
+  </div>
+  @if (receipt(); as receipt) {
+    <div class="receipt-body">
+      <img [src]="receipt.url" [alt]="'Comprobante de la reservación ' + receipt.code" width="640" height="760">
+      <div class="receipt-actions">
+        <a class="primary" [href]="receipt.url" [attr.download]="receipt.file.name">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
+          Descargar imagen
+        </a>
+        @if (canShare()) {
+          <button class="outline" type="button" (click)="share()">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M6 12H5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1h-1"/></svg>
+            Compartir o guardar
+          </button>
+        }
+      </div>
+      <p class="hint">En celular también puedes mantener presionada la imagen y elegir «Guardar imagen».</p>
+    </div>
+  }
+</dialog>

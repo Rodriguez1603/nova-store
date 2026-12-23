@@ -3,7 +3,7 @@
   @if (service.person(); as person) {
     <div class="who">
       <p class="lead">Hola, <strong>{{ person.name }}</strong> · {{ person.phone }}. Presenta el código en caja.</p>
-      <button type="button" class="outline switch" (click)="forget()">No soy yo · Salir</button>
+      <button type="button" class="outline switch" (click)="forget()">Salir</button>
     </div>
 
     @for (section of sections(); track section.id) {
@@ -32,6 +32,16 @@
                   </div>
                   <div class="side">
                     <span class="code">{{ booking.code }}</span>
+                    <div class="tools">
+                      <button type="button" (click)="copy(booking.code)">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+                        {{ copied() === booking.code ? '¡Copiado!' : 'Copiar código' }}
+                      </button>
+                      <button type="button" aria-haspopup="dialog" (click)="receipt.open(booking)">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
+                        Comprobante
+                      </button>
+                    </div>
                     @if (!section.past) {
                       @if (cancelling() === booking.code) {
                         <span class="confirm">
@@ -53,6 +63,8 @@
         }
       </section>
     }
+    <p class="sr-only" aria-live="polite">{{ copied() ? 'Código copiado' : '' }}</p>
+    <nova-receipt-dialog #receipt />
   } @else {
     <form class="lookup" (submit)="$event.preventDefault(); lookup()" novalidate aria-labelledby="lookup-title">
       <svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1zM12 15v2"/></svg>
@@ -66,6 +78,9 @@
         <input #phoneInput type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="5555 1234" maxlength="9" [value]="phone()" (input)="setPhone(phoneInput)" [attr.aria-invalid]="submitted() && errors().phone">
         @if (submitted() && errors().phone) { <span class="error">El teléfono debe tener 8 dígitos.</span> }
       </label>
+      @if (service.expired()) {
+        <p class="notice" role="status">Tu sesión se cerró por tiempo. Escribe tus datos otra vez para ver tus reservas.</p>
+      }
       @if (notFound()) {
         <p class="error" role="alert">No encontramos reservas con ese nombre y teléfono. Revisa que sean los mismos que usaste al reservar.</p>
       }

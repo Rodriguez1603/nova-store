@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { Component, computed, effect, inject, input, linkedSignal } from '@angular/core';
+import { Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { ProductCard } from '../catalog/product-card';
@@ -30,6 +30,7 @@ export class ProductPage {
   });
   readonly group = computed(() => categories.find(item => item.keys.includes(this.product()?.category ?? '')));
   readonly photo = linkedSignal({ source: this.product, computation: () => 0 });
+  readonly turn = signal(0);
 
   readonly firstPickup = computed(() => {
     const product = this.product();
@@ -97,6 +98,12 @@ export class ProductPage {
         availability: product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       },
     };
+  }
+
+  showPhoto(index: number) {
+    if (index === this.photo()) return;
+    this.turn.set(index > this.photo() ? 1 : -1);
+    this.photo.set(index);
   }
 
   back() {

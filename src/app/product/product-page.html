@@ -20,13 +20,15 @@
           <div class="side">
             <div class="gallery card">
               <div class="stage">
-                <img [src]="item.images[photo()] || item.thumbnail" [alt]="item.title" width="600" height="600">
+                @for (index of [photo()]; track index) {
+                  <img [src]="item.images[index] || item.thumbnail" [alt]="item.title" width="600" height="600" [style.--turn]="turn()">
+                }
                 @if (hasDeal(item)) { <span class="badge">-{{ item.discountPercentage.toFixed(0) }}%</span> }
               </div>
               @if (item.images.length > 1) {
                 <div class="thumbs" role="group" aria-label="Imágenes del producto">
                   @for (url of item.images; track $index) {
-                    <button type="button" [attr.aria-pressed]="photo() === $index" [attr.aria-label]="'Ver imagen ' + ($index + 1)" (click)="photo.set($index)">
+                    <button type="button" [attr.aria-pressed]="photo() === $index" [attr.aria-label]="'Ver imagen ' + ($index + 1)" (click)="showPhoto($index)">
                       <img [src]="url" alt="" loading="lazy">
                     </button>
                   }

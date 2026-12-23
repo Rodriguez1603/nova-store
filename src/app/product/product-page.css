@@ -14,8 +14,8 @@
 .side { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 
 .gallery { display: flex; flex-direction: column; gap: 12px; }
-.stage { position: relative; display: grid; place-items: center; aspect-ratio: 1.45; border-radius: 14px; background: var(--bg); overflow: hidden; }
-.stage img { position: absolute; inset: 0; width: 88%; height: 88%; margin: auto; object-fit: contain; animation: photo-in .3s ease-out; }
+.stage { position: relative; display: grid; place-items: center; aspect-ratio: 1.45; perspective: 1100px; border-radius: 14px; background: var(--bg); overflow: hidden; }
+.stage img { view-transition-name: product-photo; position: absolute; inset: 0; width: 88%; height: 88%; margin: auto; object-fit: contain; animation: photo-in .55s cubic-bezier(.2, .8, .2, 1); }
 .badge { position: absolute; top: 14px; left: 14px; padding: 6px 11px; border-radius: 999px; background: var(--accent); color: var(--text); font-size: .85rem; font-weight: 800; }
 .thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
 .thumbs button { width: 64px; height: 64px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); transition: border-color .2s; }
@@ -111,7 +111,7 @@ blockquote { position: relative; flex: 1; margin: 0; color: var(--primary); font
 .mobile-bar { display: none; }
 .related .grid { margin-top: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
-@keyframes photo-in { from { opacity: 0; transform: scale(.97); } }
+@keyframes photo-in { from { opacity: 0; transform: translateX(calc(var(--turn, 0) * 22%)) rotateY(calc(var(--turn, 0) * -50deg)) scale(.86); } 55% { opacity: 1; } }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(16px); } }
 
 @media (max-width: 950px) {

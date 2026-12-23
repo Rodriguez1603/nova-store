@@ -137,11 +137,6 @@ legend + * { clear: both; }
 .code { display: inline-block; margin-top: 10px !important; padding: 10px 18px; border: 1px dashed var(--secondary); border-radius: 12px; background: var(--wash); color: var(--primary); }
 .code strong { margin-left: 6px; font-size: 1.15rem; letter-spacing: .12em; }
 .code-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
-.receipt-body { display: grid; gap: 14px; padding: 16px 18px 20px; text-align: center; }
-.receipt-body img { width: 100%; max-width: 360px; height: auto; margin: 0 auto; border: 1px solid var(--line); border-radius: 12px; }
-.receipt-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-.receipt-actions > * { gap: 8px; }
-.receipt-body .hint { margin: 0; }
 .code-actions .outline { gap: 8px; min-height: 40px; padding: 8px 14px; font-size: .9rem; }
 .success .buttons { justify-content: center; }
 .success .together-done { margin: 14px auto 0; padding: 8px 14px; max-width: 420px; border-radius: 10px; background: var(--wash); color: var(--primary); font-size: .9rem; }
