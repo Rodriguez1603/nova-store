@@ -17,23 +17,84 @@
         </nav>
 
         <article class="detail">
-          <div class="gallery">
-            <div class="stage">
-              <img [src]="item.images[photo()] || item.thumbnail" [alt]="item.title" width="600" height="600">
-              @if (hasDeal(item)) { <span class="badge">-{{ item.discountPercentage.toFixed(0) }}%</span> }
-            </div>
-            @if (item.images.length > 1) {
-              <div class="thumbs" role="group" aria-label="Imágenes del producto">
-                @for (url of item.images; track $index) {
-                  <button type="button" [attr.aria-pressed]="photo() === $index" [attr.aria-label]="'Ver imagen ' + ($index + 1)" (click)="photo.set($index)">
-                    <img [src]="url" alt="" loading="lazy">
-                  </button>
-                }
+          <div class="side">
+            <div class="gallery card">
+              <div class="stage">
+                <img [src]="item.images[photo()] || item.thumbnail" [alt]="item.title" width="600" height="600">
+                @if (hasDeal(item)) { <span class="badge">-{{ item.discountPercentage.toFixed(0) }}%</span> }
               </div>
+              @if (item.images.length > 1) {
+                <div class="thumbs" role="group" aria-label="Imágenes del producto">
+                  @for (url of item.images; track $index) {
+                    <button type="button" [attr.aria-pressed]="photo() === $index" [attr.aria-label]="'Ver imagen ' + ($index + 1)" (click)="photo.set($index)">
+                      <img [src]="url" alt="" loading="lazy">
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+
+            @if (item.reviews?.length) {
+              <section class="peek card" aria-labelledby="peek-title">
+                <h2 id="peek-title">Opiniones de clientes</h2>
+                <div class="peek-head">
+                  <p class="peek-score">{{ item.rating.toFixed(1) }} <span>de 5</span></p>
+                  <div class="peek-count">
+                    <span class="stars" [style.--rating]="item.rating" aria-hidden="true">★★★★★</span>
+                    <span class="muted">{{ item.reviews!.length }} opiniones</span>
+                  </div>
+                  <button class="outline peek-link" type="button" (click)="reviewsDialog.showModal()">Ver opiniones <span aria-hidden="true">→</span></button>
+                </div>
+                <ul class="peek-list">
+                  @for (review of item.reviews!.slice(0, 3); track $index) {
+                    <li>
+                      <span class="stars" [style.--rating]="review.rating" [attr.aria-label]="review.rating + ' de 5'">★★★★★</span>
+                      <span class="peek-text">{{ review.comment }}</span>
+                    </li>
+                  }
+                </ul>
+                <dialog #reviewsDialog class="reviews-dialog" aria-labelledby="reviews-title" (click)="closeOnBackdrop($event, reviewsDialog)">
+                  <div class="dialog-head">
+                    <h2 id="reviews-title">Opiniones de clientes</h2>
+                    <button class="close" type="button" aria-label="Cerrar" (click)="reviewsDialog.close()">×</button>
+                  </div>
+                  <div class="reviews-body">
+                    <div class="summary">
+                      <p class="score">{{ item.rating.toFixed(1) }}</p>
+                      <span class="stars" [style.--rating]="item.rating" aria-hidden="true">★★★★★</span>
+                      <p class="muted">{{ item.reviews!.length }} opiniones</p>
+                      <ul class="bars">
+                        @for (bar of ratingBars(); track bar.stars) {
+                          <li [attr.aria-label]="bar.count + ' opiniones de ' + bar.stars + ' estrellas'">
+                            <span aria-hidden="true">{{ bar.stars }} ★</span>
+                            <span class="bar" aria-hidden="true"><span [style.width.%]="bar.percent"></span></span>
+                            <span aria-hidden="true">{{ bar.count }}</span>
+                          </li>
+                        }
+                      </ul>
+                    </div>
+                    <ul class="list">
+                      @for (review of item.reviews; track $index) {
+                        <li>
+                          <span class="stars" [style.--rating]="review.rating" [attr.aria-label]="review.rating + ' de 5'">★★★★★</span>
+                          <blockquote>{{ review.comment }}</blockquote>
+                          <div class="author">
+                            <span class="avatar" aria-hidden="true">{{ initials(review.reviewerName) }}</span>
+                            <div>
+                              <strong>{{ review.reviewerName }}</strong>
+                              <span class="muted">{{ reviewDate(review.date) }}</span>
+                            </div>
+                          </div>
+                        </li>
+                      }
+                    </ul>
+                  </div>
+                </dialog>
+              </section>
             }
           </div>
 
-          <div class="info">
+          <div class="info card">
             <p class="eyebrow">{{ label(item.category) }}@if (item.brand) { <span> · {{ item.brand }}</span> }</p>
             <h1>{{ item.title }}</h1>
             <p class="rating">
@@ -60,33 +121,32 @@
               <button class="primary cta" type="button" disabled>Producto agotado</button>
             }
 
-            <ul class="perks">
-              <li><strong>Sin pago anticipado</strong><span>Pagas cuando recoges</span></li>
-              <li><strong>Elige fecha y hora</strong><span>Lunes a sábado</span></li>
-            </ul>
+            @if (firstPickup(); as pickup) {
+              <div class="pickup">
+                <div class="pickup-head">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5 4.5 4h15L21 9.5M3 9.5h18M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M5 12.5V20h14v-7.5M10 20v-4.5h4V20"/></svg>
+                  <div>
+                    <p>Recógelo en tienda</p>
+                    <span>Primer horario libre: <strong class="cap">{{ pickup }}</strong></span>
+                  </div>
+                </div>
+                <ol class="how" aria-label="Cómo funciona">
+                  <li>Reserva fecha y hora</li>
+                  <li>Recibe tu código</li>
+                  <li>Paga al recoger</li>
+                </ol>
+              </div>
+            }
 
+            <h2 class="specs-title">Especificaciones</h2>
             <dl class="specs">
+              <div><dt>Categoría</dt><dd>{{ label(item.category) }}</dd></div>
               @if (item.sku) { <div><dt>SKU</dt><dd>{{ item.sku }}</dd></div> }
               @if (item.weight) { <div><dt>Peso</dt><dd>{{ item.weight }} kg</dd></div> }
               @if (item.dimensions; as size) { <div><dt>Medidas</dt><dd>{{ size.width }} × {{ size.height }} × {{ size.depth }} cm</dd></div> }
             </dl>
           </div>
         </article>
-
-        @if (item.reviews?.length) {
-          <section class="reviews" aria-labelledby="reviews-title">
-            <h2 id="reviews-title">Opiniones de clientes</h2>
-            <ul>
-              @for (review of item.reviews; track $index) {
-                <li>
-                  <span class="stars" [style.--rating]="review.rating" [attr.aria-label]="review.rating + ' de 5'">★★★★★</span>
-                  <p>“{{ review.comment }}”</p>
-                  <span class="muted">{{ review.reviewerName }}</span>
-                </li>
-              }
-            </ul>
-          </section>
-        }
 
         @if (related().length) {
           <section class="related" aria-labelledby="related-title">
@@ -97,6 +157,16 @@
               }
             </div>
           </section>
+        }
+
+        @if (item.stock > 0) {
+          <div class="mobile-bar">
+            <div>
+              <strong>{{ price(item.price) }}</strong>
+              <span>{{ stockLabel(item.stock) }}</span>
+            </div>
+            <a class="primary" [routerLink]="['/reservar', item.id]">Reservar</a>
+          </div>
         }
       } @else {
         <div class="empty"><h3>Producto no encontrado</h3><p>Es posible que ya no esté disponible.</p><a class="outline" routerLink="/" fragment="catalogo">Ver el catálogo</a></div>

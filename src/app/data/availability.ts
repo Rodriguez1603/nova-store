@@ -9,7 +9,9 @@ export interface PickupDay {
   day: number;
   month: string;
   slots: PickupSlot[];
+  free: number;
   open: boolean;
+  today: boolean;
 }
 
 const daysAhead = 14;
@@ -43,13 +45,16 @@ export function pickupDays(productId: number, now = new Date()): PickupDay[] {
       time: `${String(hour).padStart(2, '0')}:00`,
       available: !isBusy(productId, date, hour) && (offset > 0 || hour > now.getHours() + 1),
     }));
+    const free = slots.filter(slot => slot.available).length;
     return {
       iso: toIso(date),
       weekday: weekdayName.format(date).replace('.', ''),
       day: date.getDate(),
       month: monthName.format(date).replace('.', ''),
       slots,
-      open: slots.some(slot => slot.available),
+      free,
+      open: free > 0,
+      today: offset === 0,
     };
   });
 }

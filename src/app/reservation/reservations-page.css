@@ -7,6 +7,37 @@ h1 { max-width: none; color: var(--primary); font-size: clamp(1.6rem, 3.2vw, 2.4
 .info { display: grid; gap: 3px; min-width: 0; }
 .info a { color: var(--primary); font-weight: 750; }
 .info a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.who { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 8px 0 22px; }
+.who .lead { margin: 0; }
+.who strong { color: var(--primary); }
+.switch { min-height: 38px; padding: 6px 14px; font-size: .85rem; }
+
+.lookup { display: grid; gap: 14px; max-width: 440px; margin: 20px auto 0; padding: clamp(20px, 4vw, 32px); border: 1px solid var(--line); border-radius: 20px; background: var(--white); box-shadow: var(--shadow); animation: item-in .3s ease-out both; }
+.lock { justify-self: center; width: 48px; height: 48px; padding: 11px; border-radius: 50%; background: var(--wash); fill: none; stroke: var(--secondary); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.lookup h2 { margin: 0; color: var(--primary); font-size: 1.3rem; text-align: center; }
+.lookup .hint { margin: -6px 0 4px; color: var(--muted); font-size: .88rem; line-height: 1.5; text-align: center; }
+.lookup .center { margin: 0; }
+.lookup .center a { color: var(--primary); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.lookup label { display: grid; gap: 6px; font-size: .86rem; font-weight: 650; }
+.lookup input { min-height: 46px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); }
+.lookup input:focus { outline: 2px solid var(--primary); outline-offset: 1px; background: var(--white); }
+.lookup input[aria-invalid="true"] { border-color: #B3261E; }
+.lookup .error { margin: 0; color: #B3261E; font-size: .82rem; font-weight: 650; }
+.lookup .primary { min-height: 48px; }
+
+.section + .section { margin-top: 34px; }
+.section h2 { margin-bottom: 12px; color: var(--primary); font-size: 1.2rem; }
+.visit { padding: 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--wash); }
+.visit + .visit { margin-top: 14px; }
+.visit-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 4px 12px; }
+.visit-head > div { display: grid; gap: 2px; }
+.visit-head h3 { margin: 0; color: var(--primary); font-size: 1.02rem; }
+.visit-total { padding: 6px 12px; border-radius: 999px; background: var(--white); color: var(--primary); font-weight: 800; }
+.done-tag { padding: 4px 10px; border-radius: 999px; background: var(--bg); color: var(--muted); font-size: .8rem; font-weight: 700; }
+.past .visit { background: var(--bg); }
+.past .booking { opacity: .7; }
+.none { margin: 0; padding: 16px; border: 1px dashed var(--line); border-radius: 14px; color: var(--muted); }
+.none a { color: var(--primary); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .when { font-weight: 650; }
 .when::first-letter { text-transform: uppercase; }
 .muted { color: var(--muted); font-size: .86rem; }

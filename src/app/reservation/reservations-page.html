@@ -1,36 +1,76 @@
 <div class="wrap page">
   <h1>Mis reservas</h1>
-  @if (service.reservations().length) {
-    <p class="lead">Presenta el código en caja el día de tu recogida.</p>
-    <ul class="list">
-      @for (booking of service.reservations(); track booking.code) {
-        <li class="booking">
-          <img [src]="booking.thumbnail" alt="" width="80" height="80">
-          <div class="info">
-            <a [routerLink]="['/producto', booking.productId]">{{ booking.title }}</a>
-            <span class="when">{{ formatDate(booking.date) }} · {{ booking.time }}</span>
-            <span class="muted">{{ booking.quantity }} × {{ price(booking.price) }} · {{ booking.name }}</span>
-          </div>
-          <div class="side">
-            <span class="code">{{ booking.code }}</span>
-            @if (cancelling() === booking.code) {
-              <span class="confirm">
-                ¿Cancelar?
-                <button type="button" class="yes" (click)="cancel(booking.code)">Sí, cancelar</button>
-                <button type="button" (click)="cancelling.set('')">No</button>
-              </span>
-            } @else {
-              <button type="button" class="cancel" (click)="cancelling.set(booking.code)">Cancelar reserva</button>
-            }
-          </div>
-        </li>
-      }
-    </ul>
-  } @else {
-    <div class="empty">
-      <h3>Aún no tienes reservaciones</h3>
-      <p>Elige un producto, selecciona fecha y hora, y recógelo en tienda.</p>
-      <a class="primary" routerLink="/" fragment="catalogo">Explorar catálogo</a>
+  @if (service.person(); as person) {
+    <div class="who">
+      <p class="lead">Hola, <strong>{{ person.name }}</strong> · {{ person.phone }}. Presenta el código en caja.</p>
+      <button type="button" class="outline switch" (click)="forget()">No soy yo · Salir</button>
     </div>
+
+    @for (section of sections(); track section.id) {
+      <section class="section" [class.past]="section.past" [attr.aria-labelledby]="section.id">
+        <h2 [id]="section.id">{{ section.title }}</h2>
+        @for (visit of section.visits; track visit.key) {
+          <article class="visit">
+            <header class="visit-head">
+              <div>
+                <h3 class="when">{{ formatDate(visit.date) }} · {{ visit.time }}</h3>
+                <span class="muted">{{ visit.items.length === 1 ? '1 producto' : visit.items.length + ' productos' }} · A nombre de {{ visit.name }}</span>
+              </div>
+              @if (section.past) {
+                <span class="done-tag">Ya pasó</span>
+              } @else {
+                <span class="visit-total">Total {{ price(visit.total) }}</span>
+              }
+            </header>
+            <ul class="list">
+              @for (booking of visit.items; track booking.code) {
+                <li class="booking">
+                  <img [src]="booking.thumbnail" alt="" width="80" height="80">
+                  <div class="info">
+                    <a [routerLink]="['/producto', booking.productId]">{{ booking.title }}</a>
+                    <span class="muted">{{ booking.quantity }} × {{ price(booking.price) }}</span>
+                  </div>
+                  <div class="side">
+                    <span class="code">{{ booking.code }}</span>
+                    @if (!section.past) {
+                      @if (cancelling() === booking.code) {
+                        <span class="confirm">
+                          ¿Cancelar?
+                          <button type="button" class="yes" (click)="cancel(booking.code)">Sí, cancelar</button>
+                          <button type="button" (click)="cancelling.set('')">No</button>
+                        </span>
+                      } @else {
+                        <button type="button" class="cancel" (click)="cancelling.set(booking.code)">Cancelar reserva</button>
+                      }
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+          </article>
+        } @empty {
+          <p class="none">No tienes recogidas pendientes. <a routerLink="/" fragment="catalogo">Explorar catálogo</a></p>
+        }
+      </section>
+    }
+  } @else {
+    <form class="lookup" (submit)="$event.preventDefault(); lookup()" novalidate aria-labelledby="lookup-title">
+      <svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1zM12 15v2"/></svg>
+      <h2 id="lookup-title">Consulta tus reservas</h2>
+      <p class="hint">Escribe el nombre y el teléfono que usaste al reservar. Así nadie más puede ver tus reservas.</p>
+      <label>Nombre
+        <input #nameInput type="text" autocomplete="name" placeholder="Ej. Ana López" [value]="name()" (input)="name.set(nameInput.value); notFound.set(false)" [attr.aria-invalid]="submitted() && errors().name">
+        @if (submitted() && errors().name) { <span class="error">Escribe tu nombre.</span> }
+      </label>
+      <label>Teléfono
+        <input #phoneInput type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="5555 1234" maxlength="9" [value]="phone()" (input)="setPhone(phoneInput)" [attr.aria-invalid]="submitted() && errors().phone">
+        @if (submitted() && errors().phone) { <span class="error">El teléfono debe tener 8 dígitos.</span> }
+      </label>
+      @if (notFound()) {
+        <p class="error" role="alert">No encontramos reservas con ese nombre y teléfono. Revisa que sean los mismos que usaste al reservar.</p>
+      }
+      <button class="primary" type="submit">Ver mis reservas</button>
+      <p class="hint center">¿Aún no reservas? <a routerLink="/" fragment="catalogo">Explora el catálogo</a></p>
+    </form>
   }
 </div>

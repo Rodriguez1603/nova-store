@@ -1,10 +1,11 @@
-import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { afterNextRender, Component, computed, effect, inject, Injector, input, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { pickupDays, formatDate } from '../data/availability';
 import { CatalogService } from '../data/catalog.service';
 import { price } from '../data/product';
-import { Reservation, ReservationService } from '../data/reservation.service';
+import { formatPhone, Reservation, ReservationService, samePerson } from '../data/reservation.service';
+import { SeoService } from '../data/seo.service';
 
 type Step = 'schedule' | 'summary' | 'done';
 
@@ -19,27 +20,52 @@ export class ReservationPage {
 
   readonly catalog = inject(CatalogService);
   private readonly reservations = inject(ReservationService);
+  private readonly injector = inject(Injector);
 
   readonly product = computed(() => {
     const product = this.catalog.find(Number(this.id()));
     return product && product.stock > 0 ? product : undefined;
   });
   readonly days = computed(() => pickupDays(Number(this.id())));
+  readonly myBookings = computed(() => {
+    const person = { name: this.name(), phone: this.phone() };
+    return this.reservations.upcoming().filter(item => item.date === this.date() && samePerson(person, item));
+  });
+  readonly repeatedTimes = computed(() => new Set(
+    this.myBookings().filter(item => item.productId === Number(this.id())).map(item => item.time),
+  ));
+  readonly otherTimes = computed(() => new Set(
+    this.myBookings().filter(item => item.productId !== Number(this.id())).map(item => item.time),
+  ));
+  readonly myTimes = computed(() => [...new Set(this.myBookings().map(item => item.time))].sort().join(', '));
+  readonly joined = computed(() => this.myBookings().filter(item => item.time === this.time() && item.productId !== Number(this.id())));
   readonly maxQuantity = computed(() => Math.min(this.product()?.stock ?? 1, 5));
 
   readonly step = signal<Step>('schedule');
   readonly quantity = signal(1);
   readonly date = linkedSignal(() => this.days().find(day => day.open)?.iso ?? '');
   readonly time = linkedSignal({ source: this.date, computation: () => '' });
-  readonly name = signal('');
-  readonly phone = signal('');
+  readonly name = signal(this.reservations.person()?.name ?? '');
+  readonly phone = signal(this.reservations.person()?.phone ?? '');
   readonly submitted = signal(false);
   readonly confirmed = signal<Reservation | null>(null);
+  readonly copyState = signal<'idle' | 'ok' | 'error'>('idle');
+  private copyTimer?: ReturnType<typeof setTimeout>;
 
   readonly selectedDay = computed(() => this.days().find(day => day.iso === this.date()));
+  readonly hasTakenSlots = computed(() => this.selectedDay()?.slots.some(slot => !slot.available) ?? false);
+  readonly slotGroups = computed(() => {
+    const slots = this.selectedDay()?.slots ?? [];
+    const hour = (time: string) => Number(time.slice(0, 2));
+    return [
+      { name: 'Mañana', slots: slots.filter(slot => hour(slot.time) < 12) },
+      { name: 'Tarde', slots: slots.filter(slot => hour(slot.time) >= 12) },
+    ].filter(group => group.slots.length);
+  });
   readonly total = computed(() => (this.product()?.price ?? 0) * this.quantity());
   readonly errors = computed(() => ({
     time: !this.time(),
+    repeated: this.repeatedTimes().has(this.time()),
     name: this.name().trim().length < 3,
     phone: this.phone().replace(/\D/g, '').length !== 8,
   }));
@@ -48,13 +74,41 @@ export class ReservationPage {
   readonly price = price;
   readonly formatDate = formatDate;
 
+  constructor() {
+    const seo = inject(SeoService);
+    effect(() => {
+      const product = this.product();
+      seo.update({
+        title: product ? `Reservar ${product.title} | NOVA Store` : 'Reservar | NOVA Store',
+        description: 'Elige fecha y horario para recoger tu producto en tienda.',
+        path: `/reservar/${this.id()}`,
+        index: false,
+      });
+    });
+  }
+
   changeQuantity(amount: number) {
     this.quantity.update(value => Math.min(this.maxQuantity(), Math.max(1, value + amount)));
   }
 
-  review() {
+  setPhone(input: HTMLInputElement) {
+    const formatted = formatPhone(input.value);
+    input.value = formatted;
+    this.phone.set(formatted);
+  }
+
+  review(form: HTMLFormElement) {
     this.submitted.set(true);
-    if (this.valid()) this.goTo('summary');
+    if (this.valid()) {
+      this.goTo('summary');
+      return;
+    }
+    afterNextRender(() => {
+      const error = form.querySelector('.error');
+      const field = error?.closest('fieldset, label')?.querySelector<HTMLElement>('input, button:not(:disabled)');
+      field?.focus({ preventScroll: true });
+      error?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, { injector: this.injector });
   }
 
   confirm() {
@@ -72,6 +126,112 @@ export class ReservationPage {
       phone: this.phone().trim(),
     }));
     this.goTo('done');
+  }
+
+  visitSize(booking: Reservation) {
+    return this.reservations.upcoming()
+      .filter(item => item.date === booking.date && item.time === booking.time && samePerson(booking, item)).length;
+  }
+
+  async copyCode(code: string) {
+    try {
+      await navigator.clipboard.writeText(code);
+      this.copyState.set('ok');
+    } catch {
+      this.copyState.set('error');
+    }
+    clearTimeout(this.copyTimer);
+    this.copyTimer = setTimeout(() => this.copyState.set('idle'), 2500);
+  }
+
+  download(booking: Reservation) {
+    const width = 640;
+    const height = 760;
+    const scale = 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = width * scale;
+    canvas.height = height * scale;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.scale(scale, scale);
+    const font = 'Inter, "Segoe UI", system-ui, sans-serif';
+
+    ctx.fillStyle = '#F4F6F8';
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = '#174B5B';
+    ctx.fillRect(0, 0, width, 110);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `800 30px ${font}`;
+    ctx.fillText('NOVA Store', 40, 58);
+    ctx.font = `500 16px ${font}`;
+    ctx.fillText('Comprobante de reservación', 40, 86);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#263238';
+    ctx.font = `600 15px ${font}`;
+    ctx.fillText('Tu código de reservación', width / 2, 158);
+    ctx.fillStyle = '#E8F4F4';
+    ctx.strokeStyle = '#329D9C';
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.roundRect(150, 176, width - 300, 72, 14);
+    ctx.fill();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#174B5B';
+    ctx.font = `800 34px ${font}`;
+    ctx.fillText(booking.code, width / 2, 225);
+
+    const rows: [string, string][] = [
+      ['Producto', booking.title],
+      ['Cantidad', String(booking.quantity)],
+      ['Fecha', formatDate(booking.date)],
+      ['Hora', booking.time],
+      ['Lugar', 'Tienda NOVA Store'],
+      ['A nombre de', booking.name],
+      ['Teléfono', booking.phone],
+    ];
+    ctx.textAlign = 'left';
+    let y = 300;
+    for (const [label, value] of rows) {
+      ctx.fillStyle = '#5B6B73';
+      ctx.font = `500 16px ${font}`;
+      ctx.fillText(label, 40, y);
+      ctx.fillStyle = '#263238';
+      ctx.font = `700 16px ${font}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(this.fit(ctx, value, 380), width - 40, y);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#DCE3E6';
+      ctx.fillRect(40, y + 16, width - 80, 1);
+      y += 46;
+    }
+
+    ctx.fillStyle = '#E8F4F4';
+    ctx.beginPath();
+    ctx.roundRect(40, y, width - 80, 60, 12);
+    ctx.fill();
+    ctx.fillStyle = '#174B5B';
+    ctx.font = `800 18px ${font}`;
+    ctx.fillText('Total al recoger', 60, y + 37);
+    ctx.textAlign = 'right';
+    ctx.fillText(price(booking.price * booking.quantity), width - 60, y + 37);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#5B6B73';
+    ctx.font = `500 14px ${font}`;
+    ctx.fillText('Presenta este código en caja. Pagas al recoger.', width / 2, height - 36);
+
+    const link = document.createElement('a');
+    link.download = `reserva-${booking.code}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }
+
+  private fit(ctx: CanvasRenderingContext2D, text: string, max: number) {
+    if (ctx.measureText(text).width <= max) return text;
+    while (text.length && ctx.measureText(`${text}…`).width > max) text = text.slice(0, -1);
+    return `${text.trimEnd()}…`;
   }
 
   goTo(step: Step) {

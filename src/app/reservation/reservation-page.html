@@ -10,6 +10,7 @@
             <a class="back" [routerLink]="['/producto', item.id]"><span aria-hidden="true">←</span> Volver al producto</a>
           }
           <h1>Reservar para recoger en tienda</h1>
+          <p class="for">{{ item.title }} · {{ price(item.price) }}</p>
           <ol class="steps" aria-label="Pasos de la reservación">
             <li [class.active]="step() === 'schedule'" [class.done]="step() !== 'schedule'" [attr.aria-current]="step() === 'schedule' ? 'step' : null"><span>1</span> Fecha y hora</li>
             <li [class.active]="step() === 'summary'" [class.done]="step() === 'done'" [attr.aria-current]="step() === 'summary' ? 'step' : null"><span>2</span> Resumen</li>
@@ -20,37 +21,59 @@
         @switch (step()) {
           @case ('schedule') {
             <div class="layout">
-              <form class="panel" (submit)="$event.preventDefault(); review()" novalidate>
+              <form #form id="reservation-form" class="panel" (submit)="$event.preventDefault(); review(form)" novalidate>
                 <fieldset>
-                  <legend>Cantidad</legend>
-                  <div class="quantity">
-                    <button type="button" aria-label="Quitar una unidad" [disabled]="quantity() <= 1" (click)="changeQuantity(-1)">−</button>
-                    <output aria-live="polite">{{ quantity() }}</output>
-                    <button type="button" aria-label="Agregar una unidad" [disabled]="quantity() >= maxQuantity()" (click)="changeQuantity(1)">+</button>
-                    <span class="hint">Máximo {{ maxQuantity() }} por reservación</span>
-                  </div>
-                </fieldset>
-
-                <fieldset>
-                  <legend>Fecha de recogida</legend>
+                  <legend><span class="num" aria-hidden="true">1</span> Elige el día</legend>
                   <div class="days" role="group" aria-label="Fechas disponibles">
                     @for (day of days(); track day.iso) {
-                      <button type="button" class="day" [disabled]="!day.open" [attr.aria-pressed]="date() === day.iso" [attr.aria-label]="formatDate(day.iso) + (day.open ? '' : ', sin horarios')" (click)="date.set(day.iso)">
+                      <button type="button" class="day" [disabled]="!day.open" [attr.aria-pressed]="date() === day.iso" [attr.aria-label]="formatDate(day.iso) + (day.open ? ', ' + day.free + ' horarios libres' : ', cerrado')" (click)="date.set(day.iso)">
                         <span>{{ day.weekday }}</span><strong>{{ day.day }}</strong><span>{{ day.month }}</span>
+                        <small aria-hidden="true">{{ day.open ? day.free + ' libres' : 'Cerrado' }}</small>
                       </button>
                     }
                   </div>
-                  <p class="hint">Domingos cerrado. Sábados de 9:00 a 13:00.</p>
                 </fieldset>
 
                 <fieldset>
-                  <legend>Horario</legend>
+                  <legend><span class="num" aria-hidden="true">2</span> Elige la hora</legend>
                   @if (selectedDay(); as day) {
-                    <div class="slots" role="group" [attr.aria-label]="'Horarios para ' + formatDate(day.iso)">
-                      @for (slot of day.slots; track slot.time) {
-                        <button type="button" class="slot" [disabled]="!slot.available" [attr.aria-pressed]="time() === slot.time" (click)="time.set(slot.time)">
-                          {{ slot.time }}@if (!slot.available) { <span class="sr-only"> ocupado</span> }
-                        </button>
+                    <p class="hint lead">Horarios para el <strong>{{ formatDate(day.iso) }}</strong></p>
+                    @if (day.today) {
+                      <p class="notice">Para hoy necesitamos al menos una hora para preparar tu pedido, por eso los horarios más cercanos no están disponibles.</p>
+                    }
+                    @for (group of slotGroups(); track group.name) {
+                      <div class="slot-group">
+                        <span class="group-name">{{ group.name }}</span>
+                        <div class="slots" role="group" [attr.aria-label]="group.name">
+                          @for (slot of group.slots; track slot.time) {
+                            <button type="button" class="slot" [class.repeated]="slot.available && repeatedTimes().has(slot.time)" [class.together]="slot.available && otherTimes().has(slot.time)" [disabled]="!slot.available" [attr.aria-pressed]="time() === slot.time" (click)="time.set(slot.time)">
+                              {{ slot.time }}
+                              @if (!slot.available) {
+                                <span class="sr-only"> ocupado</span>
+                              } @else if (repeatedTimes().has(slot.time)) {
+                                <small>Ya lo tienes</small>
+                              } @else if (otherTimes().has(slot.time)) {
+                                <small>Ya reservaste</small>
+                              }
+                            </button>
+                          }
+                        </div>
+                      </div>
+                    }
+                  }
+                  @if (errors().repeated) {
+                    <p class="error" role="alert">Ya reservaste este producto a las {{ time() }}. Elige otra hora, o cancela esa reserva en Mis reservas y vuelve a reservar con la cantidad que necesitas.</p>
+                  } @else if (joined().length) {
+                    <p class="notice together-notice" role="status">A las <strong>{{ time() }}</strong> ya vienes por <strong>{{ joined()[0].title }}</strong>@if (joined().length > 1) { y {{ joined().length - 1 }} más}. Pasa una sola vez y te entregamos todo junto.</p>
+                  }
+                  @if (hasTakenSlots() || otherTimes().size || repeatedTimes().size) {
+                    <div class="key">
+                      <p class="key-title">Qué significa cada horario:</p>
+                      @if (hasTakenSlots()) {
+                        <p class="hint legend"><span class="taken" aria-hidden="true">Tachado</span> No se puede elegir: lo reservó otro cliente o no hay tiempo para preparar tu pedido.</p>
+                      }
+                      @if (otherTimes().size || repeatedTimes().size) {
+                        <p class="hint legend"><span class="together-tag" aria-hidden="true">Ya reservaste</span> Ya tienes una reserva a esa hora. Elígela para recoger todo junto.</p>
                       }
                     </div>
                   }
@@ -58,33 +81,54 @@
                 </fieldset>
 
                 <fieldset>
-                  <legend>Tus datos</legend>
+                  <legend><span class="num" aria-hidden="true">3</span> ¿Quién lo recoge?</legend>
                   <div class="fields">
                     <label>Nombre completo
-                      <input #nameInput type="text" autocomplete="name" [value]="name()" (input)="name.set(nameInput.value)" [attr.aria-invalid]="submitted() && errors().name">
+                      <input #nameInput type="text" autocomplete="name" placeholder="Ej. Ana López" [value]="name()" (input)="name.set(nameInput.value)" [attr.aria-invalid]="submitted() && errors().name">
                       @if (submitted() && errors().name) { <span class="error">Escribe tu nombre (mínimo 3 letras).</span> }
                     </label>
                     <label>Teléfono
-                      <input #phoneInput type="tel" inputmode="numeric" autocomplete="tel" placeholder="5555 1234" [value]="phone()" (input)="phone.set(phoneInput.value)" [attr.aria-invalid]="submitted() && errors().phone">
-                      @if (submitted() && errors().phone) { <span class="error">El teléfono debe tener 8 dígitos.</span> }
+                      <input #phoneInput type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="5555 1234" maxlength="9" [value]="phone()" (input)="setPhone(phoneInput)" [attr.aria-invalid]="submitted() && errors().phone">
+                      @if (submitted() && errors().phone) { <span class="error">El teléfono debe tener 8 dígitos.</span> } @else { <span class="hint">Solo te llamaremos si hay un cambio.</span> }
                     </label>
                   </div>
+                  @if (myBookings().length) {
+                    <p class="notice together-notice" role="status">Encontramos {{ myBookings().length === 1 ? '1 reserva tuya' : myBookings().length + ' reservas tuyas' }} para este día, a las <strong>{{ myTimes() }}</strong>. Las marcamos en los horarios de arriba.</p>
+                  }
                 </fieldset>
-
-                <button class="primary submit" type="submit">Revisar reservación <span aria-hidden="true">→</span></button>
               </form>
 
-              <aside class="panel aside" aria-label="Producto seleccionado">
+              <aside class="panel aside" aria-labelledby="aside-title">
+                <h2 id="aside-title">Tu reserva</h2>
                 <div class="mini">
                   <img [src]="item.thumbnail" alt="" width="88" height="88">
                   <div><strong>{{ item.title }}</strong><span>{{ price(item.price) }} c/u</span></div>
                 </div>
+
+                <div class="quantity">
+                  <span id="quantity-label">Cantidad</span>
+                  <div class="stepper" role="group" aria-labelledby="quantity-label">
+                    <button type="button" aria-label="Quitar una unidad" [disabled]="quantity() <= 1" (click)="changeQuantity(-1)">−</button>
+                    <output aria-live="polite">{{ quantity() }}</output>
+                    <button type="button" aria-label="Agregar una unidad" [disabled]="quantity() >= maxQuantity()" (click)="changeQuantity(1)">+</button>
+                  </div>
+                </div>
+                <p class="hint">Máximo {{ maxQuantity() }} por reservación</p>
+
                 <dl class="lines">
-                  <div><dt>Cantidad</dt><dd>{{ quantity() }}</dd></div>
-                  <div><dt>Fecha</dt><dd>{{ date() ? formatDate(date()) : '—' }}</dd></div>
-                  <div><dt>Hora</dt><dd>{{ time() || '—' }}</dd></div>
+                  <div><dt><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v3M17 3v3M4 9.5h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg>Fecha</dt><dd class="cap">{{ date() ? formatDate(date()) : '—' }}</dd></div>
+                  <div><dt><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg>Hora</dt><dd [class.pending]="!time()">{{ time() || 'Sin elegir' }}</dd></div>
+                  <div><dt><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5 4.5 4h15L21 9.5M3 9.5h18M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M5 12.5V20h14v-7.5M10 20v-4.5h4V20"/></svg>Lugar</dt><dd>Tienda NOVA Store</dd></div>
                   <div class="total"><dt>Total al recoger</dt><dd>{{ price(total()) }}</dd></div>
                 </dl>
+
+                <button class="primary submit" type="submit" form="reservation-form">Revisar reservación <span aria-hidden="true">→</span></button>
+
+                <ul class="notes">
+                  <li>Sin pago anticipado: pagas en tienda.</li>
+                  <li>Puedes cancelar desde "Mis reservas".</li>
+                  <li>Horario: <span class="nowrap">lun a vie 9:00–18:00</span>, <span class="nowrap">sáb 9:00–13:00</span>.</li>
+                </ul>
               </aside>
             </div>
           }
@@ -97,11 +141,11 @@
                 <div><strong>{{ item.title }}</strong><span>{{ quantity() }} × {{ price(item.price) }}</span></div>
               </div>
               <dl class="lines">
-                <div><dt>Fecha</dt><dd class="cap">{{ formatDate(date()) }}</dd></div>
-                <div><dt>Hora</dt><dd>{{ time() }}</dd></div>
-                <div><dt>Lugar</dt><dd>Tienda NOVA Store</dd></div>
-                <div><dt>A nombre de</dt><dd>{{ name().trim() }}</dd></div>
-                <div><dt>Teléfono</dt><dd>{{ phone().trim() }}</dd></div>
+                <div><dt><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v3M17 3v3M4 9.5h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg>Fecha</dt><dd class="cap">{{ formatDate(date()) }}</dd></div>
+                <div><dt><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg>Hora</dt><dd>{{ time() }}</dd></div>
+                <div><dt><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5 4.5 4h15L21 9.5M3 9.5h18M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M5 12.5V20h14v-7.5M10 20v-4.5h4V20"/></svg>Lugar</dt><dd>Tienda NOVA Store</dd></div>
+                <div><dt><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20a8 8 0 0 1 16 0"/></svg>A nombre de</dt><dd>{{ name().trim() }}</dd></div>
+                <div><dt><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H6a2 2 0 0 0-2 2c0 8.3 6.7 15 15 15a2 2 0 0 0 2-2v-2l-4.5-1.5-2 2A12 12 0 0 1 8.5 10.5l2-2z"/></svg>Teléfono</dt><dd>{{ phone().trim() }}</dd></div>
                 <div class="total"><dt>Total a pagar al recoger</dt><dd>{{ price(total()) }}</dd></div>
               </dl>
               <div class="buttons">
@@ -121,6 +165,20 @@
                 <h2 id="success-title" tabindex="-1">¡Reservación confirmada!</h2>
                 <p>Te esperamos el <strong>{{ formatDate(booking.date) }}</strong> a las <strong>{{ booking.time }}</strong>.</p>
                 <p class="code">Código <strong>{{ booking.code }}</strong></p>
+                <div class="code-actions">
+                  <button class="outline" type="button" (click)="copyCode(booking.code)">
+                    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+                    {{ copyState() === 'ok' ? '¡Copiado!' : copyState() === 'error' ? 'No se pudo copiar' : 'Copiar código' }}
+                  </button>
+                  <button class="outline" type="button" (click)="download(booking)">
+                    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
+                    Descargar comprobante
+                  </button>
+                </div>
+                <p class="sr-only" aria-live="polite">{{ copyState() === 'ok' ? 'Código copiado' : '' }}</p>
+                @if (visitSize(booking) > 1) {
+                  <p class="together-done">Esa visita ya suma <strong>{{ visitSize(booking) }} productos</strong>. Los ves juntos en Mis reservas.</p>
+                }
                 <p class="hint">Presenta este código en caja. Pagas {{ price(booking.price * booking.quantity) }} al recoger.</p>
                 <div class="buttons">
                   <a class="outline" routerLink="/reservas">Ver mis reservas</a>

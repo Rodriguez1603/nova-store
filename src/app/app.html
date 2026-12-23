@@ -3,12 +3,36 @@
 <header class="site-header" [inert]="booting()">
   <div class="wrap header-inner">
     <a class="brand logo-crop" routerLink="/" aria-label="NOVA Store, inicio"><img src="assets/nova-store..png" alt="NOVA Store" width="960" height="285"></a>
-    <nav aria-label="Navegación principal">
-      <a class="home-link" routerLink="/" fragment="categorias">Categorías</a>
+    <nav class="main-nav" aria-label="Navegación principal">
+      <a routerLink="/" fragment="inicio" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Inicio</a>
+      <div class="nav-menu" #menu>
+        <button class="nav-trigger" type="button" aria-controls="category-menu" [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(!menuOpen())">
+          Categorías
+          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        @if (menuOpen()) {
+          <ul id="category-menu" class="dropdown">
+            <li>
+              <button type="button" [attr.aria-current]="catalog.category() === '' ? 'true' : null" (click)="pickCategory('')">
+                <span class="dd-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></span>
+                <span class="dd-text"><strong>Todos los productos</strong>@if (catalog.state() === 'ready') { <small>{{ catalog.countLabel('') }}</small> }</span>
+              </button>
+            </li>
+            @for (item of categories; track item.name) {
+              <li>
+                <button type="button" [attr.aria-current]="catalog.category() === item.name ? 'true' : null" (click)="pickCategory(item.name)">
+                  <img [src]="'assets/' + item.image + '.webp'" alt="" width="40" height="40">
+                  <span class="dd-text"><strong>{{ item.name }}</strong>@if (catalog.state() === 'ready') { <small>{{ catalog.countLabel(item.name) }}</small> }</span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
       <a routerLink="/" fragment="catalogo">Catálogo</a>
       <a class="reservations-link" routerLink="/reservas" routerLinkActive="active" ariaCurrentWhenActive="page">
         Mis reservas
-        @if (reservations().length) { <span class="count" [attr.aria-label]="reservations().length + ' reservas'">{{ reservations().length }}</span> }
+        @if (reservations().length) { <span class="count" [attr.aria-label]="reservations().length + ' reservas próximas'">{{ reservations().length }}</span> }
       </a>
     </nav>
     <form class="search" role="search" (submit)="$event.preventDefault(); showResults()">

@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /reservar/
+Disallow: /reservas
+
+Sitemap: https://nova-store-hazel.vercel.app/sitemap.xml

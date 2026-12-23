@@ -21,6 +21,10 @@
             ],
             "assets": [
               {
+                "glob": "**/*",
+                "input": "public"
+              },
+              {
                 "glob": "nova-store..png",
                 "input": ".",
                 "output": "assets"

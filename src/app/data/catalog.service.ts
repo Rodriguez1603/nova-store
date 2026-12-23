@@ -14,13 +14,25 @@ export class CatalogService {
   readonly sort = signal('featured');
   readonly shown = signal(pageSize);
 
-  readonly filtered = computed(() => {
+  private readonly searched = computed(() => {
     const terms = normalize(this.query()).trim().split(/\s+/);
+    return this.products().filter(product => terms.every(term => normalize(product.title).includes(term)));
+  });
+  readonly counts = computed(() => {
+    const list = this.searched();
+    const counts: Record<string, number> = { '': list.length };
+    for (const item of categories) counts[item.name] = list.filter(product => item.keys.includes(product.category)).length;
+    return counts;
+  });
+
+  countLabel(name: string) {
+    const total = this.counts()[name] ?? 0;
+    return total === 1 ? '1 producto' : `${total} productos`;
+  }
+
+  readonly filtered = computed(() => {
     const category = categories.find(item => item.name === this.category());
-    const matches = this.products().filter(product =>
-      (!category || category.keys.includes(product.category)) &&
-      terms.every(term => normalize(product.title).includes(term))
-    );
+    const matches = this.searched().filter(product => !category || category.keys.includes(product.category));
     switch (this.sort()) {
       case 'low': return matches.sort((a, b) => a.price - b.price);
       case 'high': return matches.sort((a, b) => b.price - a.price);

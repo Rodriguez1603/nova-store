@@ -1,4 +1,4 @@
-<section class="hero wrap" aria-labelledby="page-title">
+<section class="hero wrap" id="inicio" aria-labelledby="page-title">
   <div class="hero-inner">
     <div class="hero-copy">
       <h1 id="page-title">Encuentra lo que necesitas</h1>
@@ -13,28 +13,30 @@
   </div>
 </section>
 
-<section class="category-section wrap" id="categorias" aria-labelledby="categories-title">
-  <h2 id="categories-title">Categorías</h2>
-  <div class="category-grid">
+<section class="catalog wrap" id="catalogo" aria-labelledby="catalog-title">
+  <h2 id="catalog-title">Catálogo de productos</h2>
+  <div class="category-grid" id="categorias" role="group" aria-label="Filtrar por categoría">
+    <button #all class="category-tile" type="button" [attr.aria-pressed]="catalog.category() === ''" (click)="select('', all)">
+      <span class="tile-text"><strong>Todos</strong>@if (catalog.state() === 'ready') { <small>{{ catalog.countLabel('') }}</small> }</span>
+      <span class="tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></span>
+    </button>
     @for (item of categories; track item.name) {
-      <button class="category-tile" type="button" [attr.aria-pressed]="catalog.category() === item.name" (click)="showCategory(item.name, section)">
-        <span>{{ item.name }} <span aria-hidden="true">↗</span></span>
+      <button #tile class="category-tile" type="button" [attr.aria-pressed]="catalog.category() === item.name" (click)="select(item.name, tile)">
+        <span class="tile-text"><strong>{{ item.name }}</strong>@if (catalog.state() === 'ready') { <small>{{ catalog.countLabel(item.name) }}</small> }</span>
         <img [src]="'assets/' + item.image + '.webp'" alt="" width="112" height="100" decoding="async">
       </button>
     }
   </div>
-</section>
-
-<section class="catalog wrap" id="catalogo" #section aria-labelledby="catalog-title">
-  <h2 id="catalog-title">Catálogo de productos</h2>
   <div class="toolbar">
-    <div class="chips" role="group" aria-label="Filtrar por categoría">
-      <button type="button" [attr.aria-pressed]="catalog.category() === ''" (click)="catalog.setCategory('')">Todos</button>
-      @for (item of categories; track item.name) {
-        <button type="button" [attr.aria-pressed]="catalog.category() === item.name" (click)="catalog.setCategory(item.name)">{{ item.name }}</button>
+    <p class="results" role="status">
+      @switch (catalog.state()) {
+        @case ('loading') { Cargando productos… }
+        @case ('ready') {
+          {{ catalog.filtered().length }} {{ catalog.filtered().length === 1 ? 'producto' : 'productos' }}@if (catalog.category()) { <span> en {{ catalog.category() }}</span> }@if (catalog.query().trim()) { <span> para «{{ catalog.query().trim() }}»</span> }
+        }
       }
-    </div>
-    <label class="sort">Ordenar
+    </p>
+    <label class="sort"><span class="sort-label">Ordenar</span>
       <select #order [value]="catalog.sort()" (change)="catalog.setSort(order.value)">
         <option value="featured">Orden del catálogo</option>
         <option value="low">Menor precio</option>
@@ -46,16 +48,12 @@
 
   @switch (catalog.state()) {
     @case ('loading') {
-      <p class="results" role="status">Cargando productos…</p>
       <div class="grid" aria-hidden="true">@for (tile of skeletons; track tile) { <div class="skeleton"><span></span><i></i><i></i><i></i></div> }</div>
     }
     @case ('error') {
       <div class="empty"><h3>No pudimos cargar el catálogo</h3><p>Comprueba tu conexión e inténtalo de nuevo.</p><button class="primary" type="button" (click)="catalog.load()">Reintentar</button></div>
     }
     @case ('ready') {
-      <p class="results" role="status">
-        {{ catalog.filtered().length }} {{ catalog.filtered().length === 1 ? 'producto' : 'productos' }}@if (catalog.query().trim()) { <span> para «{{ catalog.query().trim() }}»</span> }
-      </p>
       @if (catalog.filtered().length) {
         <div class="grid">
           @for (product of catalog.filtered().slice(0, catalog.shown()); track product.id) {
